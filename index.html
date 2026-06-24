@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Food Tracker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182027;
+      --muted: #65717c;
+      --line: #dde4e9;
+      --panel: #ffffff;
+      --page: #f5f7f2;
+      --green: #2c7a55;
+      --blue: #2f6fb6;
+      --gold: #b47519;
+      --red: #bd4b42;
+      --teal: #2b8c8c;
+      --shadow: 0 16px 40px rgba(36, 47, 55, 0.1);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.82), rgba(245,247,242,0.94)),
+        radial-gradient(circle at top left, rgba(99, 154, 105, 0.18), transparent 34rem),
+        radial-gradient(circle at bottom right, rgba(47, 111, 182, 0.12), transparent 32rem),
+        var(--page);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 29px;
+      font-weight: 800;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.17), transparent),
+        #2c7a55;
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 42px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subline {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .date-tools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .date-tools input,
+    .utility {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 0 12px;
+      box-shadow: 0 5px 18px rgba(40, 52, 60, 0.06);
+    }
+
+    .utility {
+      font-weight: 700;
+    }
+
+    .utility.danger {
+      color: var(--red);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.2fr) repeat(4, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      min-height: 116px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.88);
+      box-shadow: 0 10px 26px rgba(39, 51, 59, 0.07);
+      overflow: hidden;
+    }
+
+    .calorie-card {
+      display: grid;
+      grid-template-columns: 98px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .ring {
+      --fill: 0deg;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) var(--fill), #e7ece5 0);
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .ring::after {
+      content: "";
+      position: absolute;
+      inset: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .ring span {
+      position: relative;
+      z-index: 1;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 31px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0;
+    }
+
+    .metric-small {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .bar {
+      margin-top: 14px;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e8edf0;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      transition: width 180ms ease;
+    }
+
+    .protein span { background: var(--blue); }
+    .carbs span { background: var(--gold); }
+    .fat span { background: var(--red); }
+    .fiber span { background: var(--teal); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.96fr) minmax(420px, 1.34fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .pane {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.91);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .pane h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .count-pill {
+      height: 30px;
+      min-width: 30px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #edf3ee;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .search-zone {
+      padding: 14px 16px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 132px;
+      gap: 10px;
+    }
+
+    .field,
+    .select {
+      height: 44px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .field:focus,
+    .select:focus {
+      border-color: #7bad8d;
+      box-shadow: 0 0 0 3px rgba(44, 122, 85, 0.13);
+    }
+
+    .food-list,
+    .log-list {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .food-list {
+      max-height: 610px;
+      overflow: auto;
+    }
+
+    .food-row,
+    .log-row {
+      display: grid;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 13px;
+      min-width: 0;
+    }
+
+    .food-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .food-main,
+    .log-main {
+      min-width: 0;
+    }
+
+    .food-title,
+    .log-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .food-name,
+    .log-name {
+      font-weight: 850;
+      line-height: 1.2;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      border-radius: 999px;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #44606b;
+      background: #edf2f4;
+      white-space: nowrap;
+    }
+
+    .serving {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .macro-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .macro-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      border-radius: 7px;
+      padding: 0 8px;
+      background: #f4f6f7;
+      color: #40505b;
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .add-button {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: var(--green);
+      color: #ffffff;
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 18px rgba(44, 122, 85, 0.22);
+    }
+
+    .add-button:hover {
+      background: #246847;
+    }
+
+    .log-row {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 34px 64px 34px;
+      width: 132px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .stepper button {
+      background: #f5f7f7;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .stepper input {
+      min-width: 0;
+      border: 0;
+      border-inline: 1px solid var(--line);
+      text-align: center;
+      color: var(--ink);
+      font-weight: 800;
+      outline: none;
+    }
+
+    .remove {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #f9eeee;
+      color: var(--red);
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .empty {
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .custom {
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--line);
+      background: #fbfcfb;
+    }
+
+    .custom summary {
+      cursor: pointer;
+      font-weight: 850;
+      color: var(--ink);
+      list-style-position: outside;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(82px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .custom-grid .wide {
+      grid-column: span 2;
+    }
+
+    .custom-grid label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .custom-grid input,
+    .custom-grid select {
+      height: 40px;
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #ffffff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .save-food {
+      grid-column: span 2;
+      height: 40px;
+      align-self: end;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #ffffff;
+      font-weight: 850;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--ink);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      transition: transform 180ms ease;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1060px) {
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .food-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 16px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .date-tools {
+        justify-content: stretch;
+      }
+
+      .date-tools input,
+      .utility {
+        flex: 1 1 150px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .search-row {
+        grid-template-columns: 1fr;
+      }
+
+      .food-row,
+      .log-row {
+        grid-template-columns: 1fr;
+      }
+
+      .log-row {
+        align-items: stretch;
+      }
+
+      .stepper {
+        width: 100%;
+        grid-template-columns: 42px 1fr 42px;
+      }
+
+      .remove,
+      .add-button {
+        width: 100%;
+      }
+
+      .custom-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .custom-grid .wide,
+      .save-food {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .brand {
+        align-items: flex-start;
+      }
+
+      .mark {
+        width: 44px;
+        height: 44px;
+        font-size: 24px;
+      }
+
+      .calorie-card {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">F</div>
+        <div>
+          <h1>Daily Food Tracker</h1>
+          <p class="subline">Search simple foods, add servings, and watch the day add up.</p>
+        </div>
+      </div>
+      <div class="date-tools" aria-label="Daily controls">
+        <input id="dateInput" type="date" aria-label="Date">
+        <button id="resetBtn" class="utility danger" type="button">Clear Day</button>
+      </div>
+    </header>
+
+    <section class="summary" aria-label="Macro totals">
+      <article class="metric calorie-card">
+        <div id="calorieRing" class="ring" aria-hidden="true"><span id="caloriePercent">0%</span></div>
+        <div>
+          <div class="metric-label">Calories</div>
+          <div class="metric-value"><span id="calorieTotal">0</span></div>
+          <div class="metric-small"><span id="calorieGoal">of 2,000 kcal</span></div>
+        </div>
+      </article>
+      <article class="metric protein">
+        <div class="metric-label">Protein</div>
+        <div class="metric-value"><span id="proteinTotal">0</span>g</div>
+        <div class="metric-small">Goal 150g</div>
+        <div class="bar"><span id="proteinBar"></span></div>
+      </article>
+      <article class="metric carbs">
+        <div class="metric-label">Carbs</div>
+        <div class="metric-value"><span id="carbsTotal">0</span>g</div>
+        <div class="metric-small">Goal 230g</div>
+        <div class="bar"><span id="carbsBar"></span></div>
+      </article>
+      <article class="metric fat">
+        <div class="metric-label">Fat</div>
+        <div class="metric-value"><span id="fatTotal">0</span>g</div>
+        <div class="metric-small">Goal 70g</div>
+        <div class="bar"><span id="fatBar"></span></div>
+      </article>
+      <article class="metric fiber">
+        <div class="metric-label">Fiber</div>
+        <div class="metric-value"><span id="fiberTotal">0</span>g</div>
+        <div class="metric-small">Goal 30g</div>
+        <div class="bar"><span id="fiberBar"></span></div>
+      </article>
+    </section>
+
+    <section class="layout">
+      <section class="pane" aria-label="Food search">
+        <div class="pane-head">
+          <h2>Food Search</h2>
+          <span id="resultCount" class="count-pill">0</span>
+        </div>
+        <div class="search-zone">
+          <div class="search-row">
+            <input id="searchInput" class="field" type="search" autocomplete="off" placeholder="Chicken, rice, eggs..." aria-label="Search foods">
+            <select id="categoryFilter" class="select" aria-label="Category">
+              <option value="all">All foods</option>
+            </select>
+          </div>
+        </div>
+        <div id="foodList" class="food-list"></div>
+        <details class="custom">
+          <summary>Add custom food</summary>
+          <form id="customForm" class="custom-grid">
+            <label class="wide">Food
+              <input id="customName" required maxlength="44" placeholder="Turkey breast">
+            </label>
+            <label class="wide">Serving
+              <input id="customServing" required maxlength="34" placeholder="4 oz">
+            </label>
+            <label>Category
+              <select id="customCategory">
+                <option>Protein</option>
+                <option>Carb</option>
+                <option>Fat</option>
+                <option>Produce</option>
+                <option>Dairy</option>
+                <option>Pantry</option>
+                <option>Snack</option>
+                <option>Condiment</option>
+                <option>Beverage</option>
+              </select>
+            </label>
+            <label>Calories
+              <input id="customCalories" required type="number" min="0" step="1" placeholder="120">
+            </label>
+            <label>Protein
+              <input id="customProtein" required type="number" min="0" step="0.1" placeholder="24">
+            </label>
+            <label>Carbs
+              <input id="customCarbs" required type="number" min="0" step="0.1" placeholder="0">
+            </label>
+            <label>Fat
+              <input id="customFat" required type="number" min="0" step="0.1" placeholder="2">
+            </label>
+            <label>Fiber
+              <input id="customFiber" required type="number" min="0" step="0.1" placeholder="0">
+            </label>
+            <button class="save-food" type="submit">Save Food</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="pane" aria-label="Daily intake">
+        <div class="pane-head">
+          <h2>Today</h2>
+          <span id="itemCount" class="count-pill">0 items</span>
+        </div>
+        <div id="logList" class="log-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const goals = {
+      calories: 2000,
+      protein: 150,
+      carbs: 230,
+      fat: 70,
+      fiber: 30
+    };
+
+    const baseFoods = [
+      { id: "chicken-breast", name: "Chicken breast", category: "Protein", serving: "4 oz cooked", calories: 187, protein: 35, carbs: 0, fat: 4.1, fiber: 0 },
+      { id: "chicken-thigh", name: "Chicken thigh", category: "Protein", serving: "4 oz cooked", calories: 232, protein: 28, carbs: 0, fat: 12.4, fiber: 0 },
+      { id: "ground-turkey", name: "Ground turkey 93%", category: "Protein", serving: "4 oz cooked", calories: 170, protein: 22, carbs: 0, fat: 8, fiber: 0 },
+      { id: "lean-beef", name: "Lean ground beef 90%", category: "Protein", serving: "4 oz cooked", calories: 217, protein: 29, carbs: 0, fat: 11, fiber: 0 },
+      { id: "salmon", name: "Salmon", category: "Protein", serving: "4 oz cooked", calories: 233, protein: 25, carbs: 0, fat: 14, fiber: 0 },
+      { id: "tuna", name: "Tuna", category: "Protein", serving: "1 can drained", calories: 130, protein: 29, carbs: 0, fat: 1, fiber: 0 },
+      { id: "shrimp", name: "Shrimp", category: "Protein", serving: "4 oz cooked", calories: 112, protein: 24, carbs: 1, fat: 1, fiber: 0 },
+      { id: "eggs", name: "Eggs", category: "Protein", serving: "2 large", calories: 143, protein: 12.6, carbs: 0.8, fat: 9.5, fiber: 0 },
+      { id: "egg-whites", name: "Egg whites", category: "Protein", serving: "1 cup", calories: 126, protein: 26.5, carbs: 1.8, fat: 0.4, fiber: 0 },
+      { id: "tofu", name: "Firm tofu", category: "Protein", serving: "4 oz", calories: 144, protein: 16, carbs: 3, fat: 8, fiber: 2 },
+      { id: "tempeh", name: "Tempeh", category: "Protein", serving: "4 oz", calories: 220, protein: 21, carbs: 12, fat: 11, fiber: 7 },
+      { id: "whey", name: "Whey protein", category: "Protein", serving: "1 scoop", calories: 120, protein: 24, carbs: 3, fat: 1.5, fiber: 0 },
+      { id: "white-rice", name: "White rice", category: "Carb", serving: "1 cup cooked", calories: 205, protein: 4.3, carbs: 44.5, fat: 0.4, fiber: 0.6 },
+      { id: "brown-rice", name: "Brown rice", category: "Carb", serving: "1 cup cooked", calories: 216, protein: 5, carbs: 45, fat: 1.8, fiber: 3.5 },
+      { id: "oats", name: "Oats", category: "Carb", serving: "1/2 cup dry", calories: 150, protein: 5, carbs: 27, fat: 3, fiber: 4 },
+      { id: "potato", name: "Russet potato", category: "Carb", serving: "1 medium", calories: 168, protein: 4.6, carbs: 37, fat: 0.2, fiber: 4 },
+      { id: "sweet-potato", name: "Sweet potato", category: "Carb", serving: "1 medium", calories: 112, protein: 2, carbs: 26, fat: 0.1, fiber: 3.9 },
+      { id: "quinoa", name: "Quinoa", category: "Carb", serving: "1 cup cooked", calories: 222, protein: 8, carbs: 39, fat: 3.6, fiber: 5 },
+      { id: "pasta", name: "Pasta", category: "Carb", serving: "1 cup cooked", calories: 221, protein: 8, carbs: 43, fat: 1.3, fiber: 2.5 },
+      { id: "whole-wheat-bread", name: "Whole wheat bread", category: "Carb", serving: "2 slices", calories: 160, protein: 8, carbs: 28, fat: 2, fiber: 4 },
+      { id: "bagel", name: "Plain bagel", category: "Carb", serving: "1 medium", calories: 277, protein: 11, carbs: 55, fat: 1.4, fiber: 2 },
+      { id: "tortilla", name: "Flour tortilla", category: "Carb", serving: "1 large", calories: 210, protein: 6, carbs: 35, fat: 5, fiber: 2 },
+      { id: "black-beans", name: "Black beans", category: "Carb", serving: "1 cup cooked", calories: 227, protein: 15, carbs: 41, fat: 0.9, fiber: 15 },
+      { id: "lentils", name: "Lentils", category: "Carb", serving: "1 cup cooked", calories: 230, protein: 18, carbs: 40, fat: 0.8, fiber: 15.6 },
+      { id: "chickpeas", name: "Chickpeas", category: "Carb", serving: "1 cup cooked", calories: 269, protein: 14.5, carbs: 45, fat: 4.2, fiber: 12.5 },
+      { id: "banana", name: "Banana", category: "Produce", serving: "1 medium", calories: 105, protein: 1.3, carbs: 27, fat: 0.4, fiber: 3.1 },
+      { id: "apple", name: "Apple", category: "Produce", serving: "1 medium", calories: 95, protein: 0.5, carbs: 25, fat: 0.3, fiber: 4.4 },
+      { id: "blueberries", name: "Blueberries", category: "Produce", serving: "1 cup", calories: 84, protein: 1.1, carbs: 21, fat: 0.5, fiber: 3.6 },
+      { id: "strawberries", name: "Strawberries", category: "Produce", serving: "1 cup", calories: 49, protein: 1, carbs: 12, fat: 0.5, fiber: 3 },
+      { id: "broccoli", name: "Broccoli", category: "Produce", serving: "1 cup cooked", calories: 55, protein: 3.7, carbs: 11, fat: 0.6, fiber: 5.1 },
+      { id: "spinach", name: "Spinach", category: "Produce", serving: "2 cups raw", calories: 14, protein: 1.7, carbs: 2.2, fat: 0.2, fiber: 1.4 },
+      { id: "carrots", name: "Carrots", category: "Produce", serving: "1 cup chopped", calories: 52, protein: 1.2, carbs: 12, fat: 0.3, fiber: 3.6 },
+      { id: "avocado", name: "Avocado", category: "Fat", serving: "1/2 medium", calories: 120, protein: 1.5, carbs: 6, fat: 11, fiber: 5 },
+      { id: "almonds", name: "Almonds", category: "Fat", serving: "1 oz", calories: 164, protein: 6, carbs: 6, fat: 14, fiber: 3.5 },
+      { id: "peanut-butter", name: "Peanut butter", category: "Fat", serving: "2 tbsp", calories: 190, protein: 7, carbs: 7, fat: 16, fiber: 2 },
+      { id: "olive-oil", name: "Olive oil", category: "Fat", serving: "1 tbsp", calories: 119, protein: 0, carbs: 0, fat: 13.5, fiber: 0 },
+      { id: "greek-yogurt", name: "Greek yogurt plain", category: "Dairy", serving: "1 cup", calories: 130, protein: 23, carbs: 9, fat: 0, fiber: 0 },
+      { id: "cottage-cheese", name: "Cottage cheese", category: "Dairy", serving: "1 cup", calories: 206, protein: 28, carbs: 8, fat: 9, fiber: 0 },
+      { id: "milk", name: "2% milk", category: "Dairy", serving: "1 cup", calories: 122, protein: 8, carbs: 12, fat: 5, fiber: 0 },
+      { id: "cheddar", name: "Cheddar cheese", category: "Dairy", serving: "1 oz", calories: 113, protein: 7, carbs: 0.4, fat: 9.4, fiber: 0 },
+      { id: "hummus", name: "Hummus", category: "Pantry", serving: "1/4 cup", calories: 100, protein: 5, carbs: 10, fat: 5, fiber: 4 },
+      { id: "pork-tenderloin", name: "Pork tenderloin", category: "Protein", serving: "4 oz cooked", calories: 185, protein: 29, carbs: 0, fat: 6, fiber: 0 },
+      { id: "pork-chop", name: "Pork chop", category: "Protein", serving: "4 oz cooked", calories: 250, protein: 31, carbs: 0, fat: 13, fiber: 0 },
+      { id: "turkey-breast-deli", name: "Turkey breast deli", category: "Protein", serving: "3 oz", calories: 90, protein: 18, carbs: 2, fat: 1, fiber: 0 },
+      { id: "ham", name: "Ham", category: "Protein", serving: "3 oz", calories: 123, protein: 18, carbs: 1, fat: 5, fiber: 0 },
+      { id: "sirloin-steak", name: "Sirloin steak", category: "Protein", serving: "4 oz cooked", calories: 240, protein: 31, carbs: 0, fat: 12, fiber: 0 },
+      { id: "ribeye-steak", name: "Ribeye steak", category: "Protein", serving: "4 oz cooked", calories: 310, protein: 28, carbs: 0, fat: 22, fiber: 0 },
+      { id: "cod", name: "Cod", category: "Protein", serving: "4 oz cooked", calories: 105, protein: 23, carbs: 0, fat: 0.9, fiber: 0 },
+      { id: "tilapia", name: "Tilapia", category: "Protein", serving: "4 oz cooked", calories: 128, protein: 26, carbs: 0, fat: 2.7, fiber: 0 },
+      { id: "mahi-mahi", name: "Mahi mahi", category: "Protein", serving: "4 oz cooked", calories: 109, protein: 24, carbs: 0, fat: 1, fiber: 0 },
+      { id: "sardines", name: "Sardines", category: "Protein", serving: "1 can", calories: 191, protein: 23, carbs: 0, fat: 10, fiber: 0 },
+      { id: "scallops", name: "Scallops", category: "Protein", serving: "4 oz cooked", calories: 111, protein: 20, carbs: 5, fat: 0.9, fiber: 0 },
+      { id: "crab", name: "Crab", category: "Protein", serving: "4 oz cooked", calories: 98, protein: 21, carbs: 0, fat: 1, fiber: 0 },
+      { id: "lobster", name: "Lobster", category: "Protein", serving: "4 oz cooked", calories: 110, protein: 24, carbs: 1, fat: 1, fiber: 0 },
+      { id: "bacon", name: "Bacon", category: "Protein", serving: "3 slices", calories: 130, protein: 9, carbs: 0, fat: 10, fiber: 0 },
+      { id: "turkey-bacon", name: "Turkey bacon", category: "Protein", serving: "3 slices", calories: 90, protein: 6, carbs: 0, fat: 6, fiber: 0 },
+      { id: "breakfast-sausage", name: "Breakfast sausage", category: "Protein", serving: "2 links", calories: 170, protein: 9, carbs: 2, fat: 14, fiber: 0 },
+      { id: "rotisserie-chicken", name: "Rotisserie chicken", category: "Protein", serving: "4 oz", calories: 220, protein: 30, carbs: 0, fat: 10, fiber: 0 },
+      { id: "chicken-wings", name: "Chicken wings", category: "Protein", serving: "4 oz cooked", calories: 290, protein: 27, carbs: 0, fat: 19, fiber: 0 },
+      { id: "edamame", name: "Edamame", category: "Protein", serving: "1 cup shelled", calories: 188, protein: 18, carbs: 14, fat: 8, fiber: 8 },
+      { id: "seitan", name: "Seitan", category: "Protein", serving: "3 oz", calories: 110, protein: 21, carbs: 4, fat: 2, fiber: 1 },
+      { id: "collagen-peptides", name: "Collagen peptides", category: "Protein", serving: "1 scoop", calories: 70, protein: 18, carbs: 0, fat: 0, fiber: 0 },
+      { id: "beef-jerky", name: "Beef jerky", category: "Protein", serving: "1 oz", calories: 116, protein: 9, carbs: 3, fat: 7, fiber: 0 },
+      { id: "jasmine-rice", name: "Jasmine rice", category: "Carb", serving: "1 cup cooked", calories: 205, protein: 4, carbs: 45, fat: 0.4, fiber: 0.6 },
+      { id: "basmati-rice", name: "Basmati rice", category: "Carb", serving: "1 cup cooked", calories: 210, protein: 4.4, carbs: 46, fat: 0.5, fiber: 0.7 },
+      { id: "wild-rice", name: "Wild rice", category: "Carb", serving: "1 cup cooked", calories: 166, protein: 6.5, carbs: 35, fat: 0.6, fiber: 3 },
+      { id: "couscous", name: "Couscous", category: "Carb", serving: "1 cup cooked", calories: 176, protein: 6, carbs: 36, fat: 0.3, fiber: 2 },
+      { id: "barley", name: "Barley", category: "Carb", serving: "1 cup cooked", calories: 193, protein: 3.5, carbs: 44, fat: 0.7, fiber: 6 },
+      { id: "farro", name: "Farro", category: "Carb", serving: "1 cup cooked", calories: 220, protein: 8, carbs: 45, fat: 2, fiber: 8 },
+      { id: "corn", name: "Corn", category: "Carb", serving: "1 cup", calories: 143, protein: 5, carbs: 31, fat: 2, fiber: 3.6 },
+      { id: "green-peas", name: "Green peas", category: "Carb", serving: "1 cup", calories: 134, protein: 8, carbs: 25, fat: 0.4, fiber: 8.8 },
+      { id: "cereal", name: "Cereal", category: "Carb", serving: "1 cup", calories: 110, protein: 2, carbs: 24, fat: 1, fiber: 1 },
+      { id: "granola", name: "Granola", category: "Carb", serving: "1/2 cup", calories: 240, protein: 6, carbs: 40, fat: 8, fiber: 4 },
+      { id: "pancake", name: "Pancake", category: "Carb", serving: "1 medium", calories: 86, protein: 2.4, carbs: 15, fat: 2, fiber: 0.5 },
+      { id: "english-muffin", name: "English muffin", category: "Carb", serving: "1 muffin", calories: 134, protein: 5, carbs: 27, fat: 1, fiber: 2 },
+      { id: "pita", name: "Pita bread", category: "Carb", serving: "1 medium", calories: 165, protein: 6, carbs: 33, fat: 1, fiber: 1.5 },
+      { id: "corn-tortilla", name: "Corn tortilla", category: "Carb", serving: "2 small", calories: 104, protein: 3, carbs: 21, fat: 1.4, fiber: 3 },
+      { id: "sourdough-bread", name: "Sourdough bread", category: "Carb", serving: "1 slice", calories: 100, protein: 4, carbs: 19, fat: 1, fiber: 1 },
+      { id: "hamburger-bun", name: "Hamburger bun", category: "Carb", serving: "1 bun", calories: 140, protein: 5, carbs: 26, fat: 2, fiber: 1 },
+      { id: "crackers", name: "Crackers", category: "Carb", serving: "1 oz", calories: 120, protein: 3, carbs: 20, fat: 4, fiber: 1 },
+      { id: "pretzels", name: "Pretzels", category: "Carb", serving: "1 oz", calories: 108, protein: 3, carbs: 23, fat: 1, fiber: 1 },
+      { id: "rice-cakes", name: "Rice cakes", category: "Carb", serving: "2 cakes", calories: 70, protein: 1.5, carbs: 14, fat: 0.5, fiber: 0.5 },
+      { id: "orange", name: "Orange", category: "Produce", serving: "1 medium", calories: 62, protein: 1.2, carbs: 15, fat: 0.2, fiber: 3 },
+      { id: "grapes", name: "Grapes", category: "Produce", serving: "1 cup", calories: 104, protein: 1, carbs: 27, fat: 0.2, fiber: 1.4 },
+      { id: "watermelon", name: "Watermelon", category: "Produce", serving: "1 cup diced", calories: 46, protein: 0.9, carbs: 12, fat: 0.2, fiber: 0.6 },
+      { id: "pineapple", name: "Pineapple", category: "Produce", serving: "1 cup chunks", calories: 82, protein: 0.9, carbs: 22, fat: 0.2, fiber: 2.3 },
+      { id: "mango", name: "Mango", category: "Produce", serving: "1 cup sliced", calories: 99, protein: 1.4, carbs: 25, fat: 0.6, fiber: 2.6 },
+      { id: "peach", name: "Peach", category: "Produce", serving: "1 medium", calories: 59, protein: 1.4, carbs: 14, fat: 0.4, fiber: 2.3 },
+      { id: "pear", name: "Pear", category: "Produce", serving: "1 medium", calories: 101, protein: 0.6, carbs: 27, fat: 0.2, fiber: 5.5 },
+      { id: "kiwi", name: "Kiwi", category: "Produce", serving: "2 fruit", calories: 84, protein: 1.6, carbs: 20, fat: 0.8, fiber: 4 },
+      { id: "raspberries", name: "Raspberries", category: "Produce", serving: "1 cup", calories: 64, protein: 1.5, carbs: 15, fat: 0.8, fiber: 8 },
+      { id: "blackberries", name: "Blackberries", category: "Produce", serving: "1 cup", calories: 62, protein: 2, carbs: 14, fat: 0.7, fiber: 7.6 },
+      { id: "tomato", name: "Tomato", category: "Produce", serving: "1 medium", calories: 22, protein: 1, carbs: 5, fat: 0.2, fiber: 1.5 },
+      { id: "cucumber", name: "Cucumber", category: "Produce", serving: "1 cup sliced", calories: 16, protein: 0.7, carbs: 4, fat: 0.1, fiber: 0.5 },
+      { id: "bell-pepper", name: "Bell pepper", category: "Produce", serving: "1 medium", calories: 31, protein: 1, carbs: 7, fat: 0.3, fiber: 2.5 },
+      { id: "onion", name: "Onion", category: "Produce", serving: "1 medium", calories: 44, protein: 1.2, carbs: 10, fat: 0.1, fiber: 1.9 },
+      { id: "zucchini", name: "Zucchini", category: "Produce", serving: "1 cup cooked", calories: 27, protein: 2, carbs: 5, fat: 0.4, fiber: 2 },
+      { id: "asparagus", name: "Asparagus", category: "Produce", serving: "1 cup cooked", calories: 40, protein: 4, carbs: 7, fat: 0.4, fiber: 4 },
+      { id: "green-beans", name: "Green beans", category: "Produce", serving: "1 cup cooked", calories: 44, protein: 2, carbs: 10, fat: 0.3, fiber: 4 },
+      { id: "brussels-sprouts", name: "Brussels sprouts", category: "Produce", serving: "1 cup cooked", calories: 56, protein: 4, carbs: 11, fat: 0.8, fiber: 4 },
+      { id: "cauliflower", name: "Cauliflower", category: "Produce", serving: "1 cup cooked", calories: 29, protein: 2, carbs: 5, fat: 0.6, fiber: 3 },
+      { id: "mushrooms", name: "Mushrooms", category: "Produce", serving: "1 cup cooked", calories: 44, protein: 3, carbs: 8, fat: 0.7, fiber: 3 },
+      { id: "kale", name: "Kale", category: "Produce", serving: "2 cups raw", calories: 66, protein: 4, carbs: 12, fat: 1, fiber: 4 },
+      { id: "romaine", name: "Romaine lettuce", category: "Produce", serving: "2 cups", calories: 16, protein: 1, carbs: 3, fat: 0.3, fiber: 2 },
+      { id: "cabbage", name: "Cabbage", category: "Produce", serving: "1 cup shredded", calories: 22, protein: 1, carbs: 5, fat: 0.1, fiber: 2.2 },
+      { id: "celery", name: "Celery", category: "Produce", serving: "2 stalks", calories: 15, protein: 0.7, carbs: 3, fat: 0.2, fiber: 1.5 },
+      { id: "cashews", name: "Cashews", category: "Fat", serving: "1 oz", calories: 157, protein: 5, carbs: 9, fat: 12, fiber: 1 },
+      { id: "walnuts", name: "Walnuts", category: "Fat", serving: "1 oz", calories: 185, protein: 4, carbs: 4, fat: 18, fiber: 2 },
+      { id: "pistachios", name: "Pistachios", category: "Fat", serving: "1 oz", calories: 159, protein: 6, carbs: 8, fat: 13, fiber: 3 },
+      { id: "chia-seeds", name: "Chia seeds", category: "Fat", serving: "2 tbsp", calories: 138, protein: 5, carbs: 12, fat: 9, fiber: 10 },
+      { id: "flaxseed", name: "Ground flaxseed", category: "Fat", serving: "2 tbsp", calories: 110, protein: 4, carbs: 6, fat: 9, fiber: 6 },
+      { id: "sunflower-seeds", name: "Sunflower seeds", category: "Fat", serving: "1 oz", calories: 165, protein: 5, carbs: 6, fat: 14, fiber: 3 },
+      { id: "pumpkin-seeds", name: "Pumpkin seeds", category: "Fat", serving: "1 oz", calories: 158, protein: 9, carbs: 4, fat: 14, fiber: 2 },
+      { id: "butter", name: "Butter", category: "Fat", serving: "1 tbsp", calories: 102, protein: 0, carbs: 0, fat: 12, fiber: 0 },
+      { id: "ghee", name: "Ghee", category: "Fat", serving: "1 tbsp", calories: 123, protein: 0, carbs: 0, fat: 14, fiber: 0 },
+      { id: "coconut-oil", name: "Coconut oil", category: "Fat", serving: "1 tbsp", calories: 121, protein: 0, carbs: 0, fat: 14, fiber: 0 },
+      { id: "mayonnaise", name: "Mayonnaise", category: "Fat", serving: "1 tbsp", calories: 94, protein: 0, carbs: 0, fat: 10, fiber: 0 },
+      { id: "tahini", name: "Tahini", category: "Fat", serving: "2 tbsp", calories: 178, protein: 5, carbs: 6, fat: 16, fiber: 3 },
+      { id: "skim-milk", name: "Skim milk", category: "Dairy", serving: "1 cup", calories: 83, protein: 8, carbs: 12, fat: 0.2, fiber: 0 },
+      { id: "whole-milk", name: "Whole milk", category: "Dairy", serving: "1 cup", calories: 149, protein: 8, carbs: 12, fat: 8, fiber: 0 },
+      { id: "almond-milk", name: "Unsweetened almond milk", category: "Dairy", serving: "1 cup", calories: 30, protein: 1, carbs: 1, fat: 2.5, fiber: 1 },
+      { id: "string-cheese", name: "String cheese", category: "Dairy", serving: "1 stick", calories: 80, protein: 7, carbs: 1, fat: 6, fiber: 0 },
+      { id: "mozzarella", name: "Mozzarella cheese", category: "Dairy", serving: "1 oz", calories: 85, protein: 6, carbs: 1, fat: 6, fiber: 0 },
+      { id: "feta", name: "Feta cheese", category: "Dairy", serving: "1 oz", calories: 75, protein: 4, carbs: 1, fat: 6, fiber: 0 },
+      { id: "cream-cheese", name: "Cream cheese", category: "Dairy", serving: "2 tbsp", calories: 100, protein: 2, carbs: 2, fat: 10, fiber: 0 },
+      { id: "sour-cream", name: "Sour cream", category: "Dairy", serving: "2 tbsp", calories: 60, protein: 1, carbs: 1, fat: 5, fiber: 0 },
+      { id: "kefir", name: "Plain kefir", category: "Dairy", serving: "1 cup", calories: 110, protein: 11, carbs: 12, fat: 2, fiber: 0 },
+      { id: "salsa", name: "Salsa", category: "Condiment", serving: "1/4 cup", calories: 20, protein: 1, carbs: 4, fat: 0, fiber: 1 },
+      { id: "ketchup", name: "Ketchup", category: "Condiment", serving: "1 tbsp", calories: 17, protein: 0, carbs: 4, fat: 0, fiber: 0 },
+      { id: "soy-sauce", name: "Soy sauce", category: "Condiment", serving: "1 tbsp", calories: 10, protein: 1, carbs: 1, fat: 0, fiber: 0 },
+      { id: "marinara-sauce", name: "Marinara sauce", category: "Condiment", serving: "1/2 cup", calories: 70, protein: 2, carbs: 10, fat: 2, fiber: 2 },
+      { id: "bbq-sauce", name: "BBQ sauce", category: "Condiment", serving: "2 tbsp", calories: 70, protein: 0, carbs: 17, fat: 0, fiber: 0 },
+      { id: "honey", name: "Honey", category: "Pantry", serving: "1 tbsp", calories: 64, protein: 0, carbs: 17, fat: 0, fiber: 0 },
+      { id: "maple-syrup", name: "Maple syrup", category: "Pantry", serving: "1 tbsp", calories: 52, protein: 0, carbs: 13, fat: 0, fiber: 0 },
+      { id: "jam", name: "Jam", category: "Pantry", serving: "1 tbsp", calories: 56, protein: 0, carbs: 14, fat: 0, fiber: 0 },
+      { id: "raisins", name: "Raisins", category: "Pantry", serving: "1/4 cup", calories: 120, protein: 1, carbs: 31, fat: 0, fiber: 2 },
+      { id: "dates", name: "Medjool dates", category: "Pantry", serving: "2 dates", calories: 133, protein: 1, carbs: 36, fat: 0, fiber: 3 },
+      { id: "olives", name: "Olives", category: "Pantry", serving: "10 large", calories: 50, protein: 0, carbs: 1, fat: 5, fiber: 1 },
+      { id: "pickles", name: "Pickles", category: "Pantry", serving: "1 spear", calories: 5, protein: 0, carbs: 1, fat: 0, fiber: 0 },
+      { id: "popcorn", name: "Air-popped popcorn", category: "Snack", serving: "3 cups", calories: 93, protein: 3, carbs: 19, fat: 1, fiber: 3.5 },
+      { id: "tortilla-chips", name: "Tortilla chips", category: "Snack", serving: "1 oz", calories: 140, protein: 2, carbs: 19, fat: 7, fiber: 1 },
+      { id: "potato-chips", name: "Potato chips", category: "Snack", serving: "1 oz", calories: 152, protein: 2, carbs: 15, fat: 10, fiber: 1 },
+      { id: "dark-chocolate", name: "Dark chocolate", category: "Snack", serving: "1 oz", calories: 170, protein: 2, carbs: 13, fat: 12, fiber: 3 },
+      { id: "protein-bar", name: "Protein bar", category: "Snack", serving: "1 bar", calories: 210, protein: 20, carbs: 23, fat: 7, fiber: 5 },
+      { id: "granola-bar", name: "Granola bar", category: "Snack", serving: "1 bar", calories: 120, protein: 2, carbs: 24, fat: 3, fiber: 2 },
+      { id: "rice-crackers", name: "Rice crackers", category: "Snack", serving: "1 oz", calories: 110, protein: 2, carbs: 23, fat: 1, fiber: 1 },
+      { id: "trail-mix", name: "Trail mix", category: "Snack", serving: "1/4 cup", calories: 170, protein: 5, carbs: 14, fat: 12, fiber: 3 },
+      { id: "peanut-butter-powder", name: "Peanut butter powder", category: "Pantry", serving: "2 tbsp", calories: 60, protein: 6, carbs: 5, fat: 1.5, fiber: 2 },
+      { id: "orange-juice", name: "Orange juice", category: "Beverage", serving: "1 cup", calories: 110, protein: 2, carbs: 26, fat: 0, fiber: 0.5 },
+      { id: "coffee-creamer", name: "Coffee creamer", category: "Beverage", serving: "1 tbsp", calories: 35, protein: 0, carbs: 5, fat: 1.5, fiber: 0 },
+      { id: "coconut-water", name: "Coconut water", category: "Beverage", serving: "1 cup", calories: 46, protein: 2, carbs: 9, fat: 0, fiber: 0 }
+    ];
+
+    const state = {
+      date: todayKey(),
+      foods: [],
+      log: [],
+      query: "",
+      category: "all"
+    };
+
+    const els = {
+      dateInput: document.getElementById("dateInput"),
+      resetBtn: document.getElementById("resetBtn"),
+      foodList: document.getElementById("foodList"),
+      logList: document.getElementById("logList"),
+      searchInput: document.getElementById("searchInput"),
+      categoryFilter: document.getElementById("categoryFilter"),
+      resultCount: document.getElementById("resultCount"),
+      itemCount: document.getElementById("itemCount"),
+      toast: document.getElementById("toast"),
+      customForm: document.getElementById("customForm"),
+      customName: document.getElementById("customName"),
+      customServing: document.getElementById("customServing"),
+      customCategory: document.getElementById("customCategory"),
+      customCalories: document.getElementById("customCalories"),
+      customProtein: document.getElementById("customProtein"),
+      customCarbs: document.getElementById("customCarbs"),
+      customFat: document.getElementById("customFat"),
+      customFiber: document.getElementById("customFiber"),
+      calorieRing: document.getElementById("calorieRing"),
+      caloriePercent: document.getElementById("caloriePercent"),
+      calorieTotal: document.getElementById("calorieTotal"),
+      proteinTotal: document.getElementById("proteinTotal"),
+      carbsTotal: document.getElementById("carbsTotal"),
+      fatTotal: document.getElementById("fatTotal"),
+      fiberTotal: document.getElementById("fiberTotal"),
+      proteinBar: document.getElementById("proteinBar"),
+      carbsBar: document.getElementById("carbsBar"),
+      fatBar: document.getElementById("fatBar"),
+      fiberBar: document.getElementById("fiberBar")
+    };
+
+    function todayKey() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function storageKey(date) {
+      return "daily-food-tracker:" + date;
+    }
+
+    function customFoodsKey() {
+      return "daily-food-tracker:custom-foods";
+    }
+
+    function round(value, digits = 1) {
+      const factor = 10 ** digits;
+      return Math.round((value + Number.EPSILON) * factor) / factor;
+    }
+
+    function format(value, digits = 1) {
+      const rounded = round(value, digits);
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function getAllFoods() {
+      return [...baseFoods, ...state.foods].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function loadCustomFoods() {
+      try {
+        const foods = JSON.parse(localStorage.getItem(customFoodsKey()) || "[]");
+        state.foods = Array.isArray(foods) ? foods : [];
+      } catch {
+        state.foods = [];
+      }
+    }
+
+    function saveCustomFoods() {
+      localStorage.setItem(customFoodsKey(), JSON.stringify(state.foods));
+    }
+
+    function loadDay(date) {
+      state.date = date;
+      try {
+        const log = JSON.parse(localStorage.getItem(storageKey(date)) || "[]");
+        state.log = Array.isArray(log) ? log : [];
+      } catch {
+        state.log = [];
+      }
+    }
+
+    function saveDay() {
+      localStorage.setItem(storageKey(state.date), JSON.stringify(state.log));
+    }
+
+    function setCategories() {
+      const categories = Array.from(new Set(getAllFoods().map(food => food.category))).sort();
+      const current = state.category;
+      els.categoryFilter.innerHTML = '<option value="all">All foods</option>' + categories.map(category => {
+        return `<option value="${category}">${category}</option>`;
+      }).join("");
+      els.categoryFilter.value = categories.includes(current) ? current : "all";
+      state.category = els.categoryFilter.value;
+    }
+
+    function filteredFoods() {
+      const terms = state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      return getAllFoods().filter(food => {
+        const blob = `${food.name} ${food.category} ${food.serving}`.toLowerCase();
+        const matchesSearch = terms.every(term => blob.includes(term));
+        const matchesCategory = state.category === "all" || food.category === state.category;
+        return matchesSearch && matchesCategory;
+      });
+    }
+
+    function macrosFor(food, servings) {
+      return {
+        calories: food.calories * servings,
+        protein: food.protein * servings,
+        carbs: food.carbs * servings,
+        fat: food.fat * servings,
+        fiber: food.fiber * servings
+      };
+    }
+
+    function findFood(foodId) {
+      return getAllFoods().find(food => food.id === foodId);
+    }
+
+    function createChip(label, value, suffix) {
+      return `<span class="macro-chip">${label} ${format(value)}${suffix}</span>`;
+    }
+
+    function renderFoodList() {
+      const foods = filteredFoods();
+      els.resultCount.textContent = String(foods.length);
+      if (!foods.length) {
+        els.foodList.innerHTML = '<div class="empty">No matching foods.</div>';
+        return;
+      }
+      els.foodList.innerHTML = foods.map(food => `
+        <article class="food-row">
+          <div class="food-main">
+            <div class="food-title">
+              <span class="food-name">${escapeHtml(food.name)}</span>
+              <span class="tag">${escapeHtml(food.category)}</span>
+            </div>
+            <div class="serving">${escapeHtml(food.serving)}</div>
+            <div class="macro-line">
+              ${createChip("Cal", food.calories, "")}
+              ${createChip("P", food.protein, "g")}
+              ${createChip("C", food.carbs, "g")}
+              ${createChip("F", food.fat, "g")}
+              ${createChip("Fi", food.fiber, "g")}
+            </div>
+          </div>
+          <button class="add-button" type="button" aria-label="Add ${escapeAttr(food.name)}" data-add="${escapeAttr(food.id)}">+</button>
+        </article>
+      `).join("");
+    }
+
+    function renderLog() {
+      if (!state.log.length) {
+        els.logList.innerHTML = '<div class="empty">No foods added for this date.</div>';
+        els.itemCount.textContent = "0 items";
+        return;
+      }
+      els.itemCount.textContent = `${state.log.length} ${state.log.length === 1 ? "item" : "items"}`;
+      els.logList.innerHTML = state.log.map(item => {
+        const food = item.foodSnapshot || findFood(item.foodId);
+        if (!food) return "";
+        const totals = macrosFor(food, item.servings);
+        return `
+          <article class="log-row" data-entry="${escapeAttr(item.id)}">
+            <div class="log-main">
+              <div class="log-title">
+                <span class="log-name">${escapeHtml(food.name)}</span>
+                <span class="tag">${escapeHtml(food.category)}</span>
+              </div>
+              <div class="serving">${escapeHtml(food.serving)} x ${format(item.servings)}</div>
+              <div class="macro-line">
+                ${createChip("Cal", totals.calories, "")}
+                ${createChip("P", totals.protein, "g")}
+                ${createChip("C", totals.carbs, "g")}
+                ${createChip("F", totals.fat, "g")}
+                ${createChip("Fi", totals.fiber, "g")}
+              </div>
+            </div>
+            <div class="stepper" aria-label="Servings for ${escapeAttr(food.name)}">
+              <button type="button" data-step="${escapeAttr(item.id)}" data-change="-0.5" aria-label="Decrease servings">-</button>
+              <input data-serving="${escapeAttr(item.id)}" value="${format(item.servings)}" inputmode="decimal" aria-label="Servings">
+              <button type="button" data-step="${escapeAttr(item.id)}" data-change="0.5" aria-label="Increase servings">+</button>
+            </div>
+            <button class="remove" type="button" data-remove="${escapeAttr(item.id)}" aria-label="Remove ${escapeAttr(food.name)}">x</button>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderTotals() {
+      const totals = state.log.reduce((acc, item) => {
+        const food = item.foodSnapshot || findFood(item.foodId);
+        if (!food) return acc;
+        const macros = macrosFor(food, item.servings);
+        acc.calories += macros.calories;
+        acc.protein += macros.protein;
+        acc.carbs += macros.carbs;
+        acc.fat += macros.fat;
+        acc.fiber += macros.fiber;
+        return acc;
+      }, { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
+
+      els.calorieTotal.textContent = format(totals.calories, 0);
+      els.proteinTotal.textContent = format(totals.protein);
+      els.carbsTotal.textContent = format(totals.carbs);
+      els.fatTotal.textContent = format(totals.fat);
+      els.fiberTotal.textContent = format(totals.fiber);
+
+      setProgress(els.proteinBar, totals.protein, goals.protein);
+      setProgress(els.carbsBar, totals.carbs, goals.carbs);
+      setProgress(els.fatBar, totals.fat, goals.fat);
+      setProgress(els.fiberBar, totals.fiber, goals.fiber);
+
+      const caloriePct = Math.min(999, Math.round((totals.calories / goals.calories) * 100)) || 0;
+      els.calorieRing.style.setProperty("--fill", Math.min(360, caloriePct * 3.6) + "deg");
+      els.caloriePercent.textContent = caloriePct + "%";
+    }
+
+    function setProgress(el, value, goal) {
+      el.style.width = Math.min(100, (value / goal) * 100) + "%";
+    }
+
+    function addFood(foodId) {
+      const food = findFood(foodId);
+      if (!food) return;
+      const existing = state.log.find(item => item.foodId === foodId && sameFood(item.foodSnapshot, food));
+      if (existing) {
+        existing.servings = round(existing.servings + 1);
+      } else {
+        state.log.push({
+          id: createId(),
+          foodId,
+          servings: 1,
+          foodSnapshot: { ...food }
+        });
+      }
+      saveDay();
+      render();
+      showToast(food.name + " added");
+    }
+
+    function sameFood(a, b) {
+      return a && b && a.name === b.name && a.serving === b.serving && a.calories === b.calories;
+    }
+
+    function createId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return String(Date.now()) + "-" + String(Math.random()).slice(2);
+    }
+
+    function updateServing(entryId, value) {
+      const item = state.log.find(logItem => logItem.id === entryId);
+      if (!item) return;
+      const servings = Math.max(0.25, Math.min(99, round(Number(value) || 0.25, 2)));
+      item.servings = servings;
+      saveDay();
+      render();
+    }
+
+    function removeEntry(entryId) {
+      state.log = state.log.filter(item => item.id !== entryId);
+      saveDay();
+      render();
+    }
+
+    function resetDay() {
+      if (!state.log.length) return;
+      state.log = [];
+      saveDay();
+      render();
+      showToast("Day cleared");
+    }
+
+    function saveCustomFood(event) {
+      event.preventDefault();
+      const food = {
+        id: "custom-" + slug(els.customName.value) + "-" + Date.now(),
+        name: els.customName.value.trim(),
+        category: els.customCategory.value,
+        serving: els.customServing.value.trim(),
+        calories: Number(els.customCalories.value) || 0,
+        protein: Number(els.customProtein.value) || 0,
+        carbs: Number(els.customCarbs.value) || 0,
+        fat: Number(els.customFat.value) || 0,
+        fiber: Number(els.customFiber.value) || 0
+      };
+      if (!food.name || !food.serving) return;
+      state.foods.push(food);
+      saveCustomFoods();
+      els.customForm.reset();
+      setCategories();
+      renderFoodList();
+      showToast(food.name + " saved");
+    }
+
+    function slug(value) {
+      return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "food";
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => els.toast.classList.remove("show"), 1400);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value);
+    }
+
+    function render() {
+      renderFoodList();
+      renderLog();
+      renderTotals();
+    }
+
+    els.foodList.addEventListener("click", event => {
+      const button = event.target.closest("[data-add]");
+      if (button) addFood(button.dataset.add);
+    });
+
+    els.logList.addEventListener("click", event => {
+      const step = event.target.closest("[data-step]");
+      const remove = event.target.closest("[data-remove]");
+      if (step) {
+        const item = state.log.find(logItem => logItem.id === step.dataset.step);
+        if (item) updateServing(item.id, item.servings + Number(step.dataset.change));
+      }
+      if (remove) removeEntry(remove.dataset.remove);
+    });
+
+    els.logList.addEventListener("change", event => {
+      const input = event.target.closest("[data-serving]");
+      if (input) updateServing(input.dataset.serving, input.value);
+    });
+
+    els.searchInput.addEventListener("input", event => {
+      state.query = event.target.value;
+      renderFoodList();
+    });
+
+    els.categoryFilter.addEventListener("change", event => {
+      state.category = event.target.value;
+      renderFoodList();
+    });
+
+    els.dateInput.addEventListener("change", event => {
+      loadDay(event.target.value || todayKey());
+      render();
+    });
+
+    els.resetBtn.addEventListener("click", resetDay);
+    els.customForm.addEventListener("submit", saveCustomFood);
+
+    loadCustomFoods();
+    setCategories();
+    loadDay(todayKey());
+    els.dateInput.value = state.date;
+    render();
+  </script>
+</body>
+</html>
